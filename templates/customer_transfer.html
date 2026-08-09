@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% block title %}Transfer Money - FraudShield AI Banking{% endblock %}
+{% block page_title %}Send Money Inter-Bank Transfer{% endblock %}
+{% block page_subtitle %}AI-Powered Real-Time Anomaly Detection & Atomic Money Transfer{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Transfer Form -->
+    <div class="col-md-6">
+        <div class="glass-card p-4">
+            <h5 class="fw-bold text-white mb-3"><i class="fa-solid fa-paper-plane text-primary me-2"></i> Fund Transfer Form</h5>
+            
+            <form method="POST" action="{% url 'transfer_money' %}" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="transfer_receiver_acc" class="form-label-custom">Receiver Account Number <span class="required-asterisk">*</span></label>
+                    <input type="text" id="transfer_receiver_acc" name="receiver_account_number" class="form-control-custom" placeholder="e.g. 1001XXXXXXXX" required data-validate="required account-number">
+                </div>
+
+                <div class="mb-3">
+                    <label for="transfer_receiver_ifsc" class="form-label-custom">Receiver IFSC Code <span class="required-asterisk">*</span></label>
+                    <input type="text" id="transfer_receiver_ifsc" name="receiver_ifsc" class="form-control-custom text-uppercase" placeholder="e.g. FRAD0001024" required data-validate="required ifsc">
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label for="transfer_txn_type" class="form-label-custom">Transaction Type <span class="required-asterisk">*</span></label>
+                        <select id="transfer_txn_type" name="transaction_type" class="form-control-custom" required data-validate="required">
+                            <option value="TRANSFER">TRANSFER</option>
+                            <option value="CASH_OUT">CASH_OUT</option>
+                            <option value="PAYMENT">PAYMENT</option>
+                            <option value="DEPOSIT">DEPOSIT</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="transfer_amount" class="form-label-custom">Amount (₹) <span class="required-asterisk">*</span></label>
+                        <input type="number" id="transfer_amount" step="0.01" min="1" max="10000000" name="amount" class="form-control-custom" placeholder="1000.00" required data-validate="required amount">
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="transfer_remarks" class="form-label-custom">Remarks / Description</label>
+                    <input type="text" id="transfer_remarks" name="remarks" class="form-control-custom" placeholder="Rent payment, invoice transfer...">
+                </div>
+
+                <div class="bg-dark p-3 rounded-3 mb-4 border border-secondary">
+                    <div class="d-flex justify-content-between small text-muted">
+                        <span>Your Current Balance:</span>
+                        <span class="text-success fw-bold fs-6">₹{{ account.balance|floatformat:2 }}</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary-custom w-100 py-2.5">
+                    <i class="fa-solid fa-bolt me-2"></i> Initiate AI-Verified Transfer
+                </button>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Live Prediction & Fraud Explanation Output -->
+    <div class="col-md-6">
+        {% if result %}
+            {% if result.is_fraud %}
+                <!-- Fraud Held Alert Card with Full XAI -->
+                <div class="glass-card p-4 border-danger shadow-lg mb-4" style="background: rgba(244, 63, 94, 0.12);">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 52px; height: 52px;">
+                            <i class="fa-solid fa-triangle-exclamation fs-2"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold text-danger m-0">TRANSACTION HELD FOR INVESTIGATION</h5>
+                            <small class="text-light">Suspicious activity flagged by ML Fraud Classifier</small>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-dark bg-opacity-90 rounded-3 mb-4 border border-danger">
+                        <div class="row g-2 text-center mb-2">
+                            <div class="col-4 border-end border-secondary">
+                                <small class="text-muted d-block">Prediction</small>
+                                <span class="fw-extrabold text-danger fs-6">FRAUD</span>
+                            </div>
+                            <div class="col-4 border-end border-secondary">
+                                <small class="text-muted d-block">Fraud Probability</small>
+                                <span class="fw-extrabold text-danger fs-5">{{ result.fraud_score }}%</span>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted d-block">Confidence Score</small>
+                                <span class="fw-bold text-light fs-6">{{ result.prediction.confidence }}</span>
+                            </div>
+                        </div>
+
+                        <div class="risk-meter mb-2">
+                            <div class="risk-fill high" style="width: {{ result.fraud_score }}%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- XAI Explanation & Reasons -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-white mb-2"><i class="fa-solid fa-brain text-info me-2"></i> Why was this transaction classified as Fraud?</h6>
+                        <div class="bg-dark p-3 rounded-3 border border-secondary mb-3">
+                            <ul class="list-unstyled mb-0">
+                                {% for r in result.shap.reasons %}
+                                    <li class="text-light mb-1 small">
+                                        <i class="fa-solid fa-circle-exclamation text-danger me-2"></i> {{ r }}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+
+                        {% if result.shap.top_features %}
+                            <div class="small">
+                                <span class="text-muted fw-bold d-block mb-2">Top SHAP Feature Attributions:</span>
+                                <div class="bg-dark p-3 rounded-3 border border-secondary">
+                                    {% for feat in result.shap.top_features %}
+                                        <div class="d-flex justify-content-between text-light mb-1">
+                                            <span>• {{ feat.feature }}</span>
+                                            <span class="text-warning fw-bold">{{ feat.impact }}</span>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="p-3 bg-danger bg-opacity-25 rounded-3 text-light small">
+                        <i class="fa-solid fa-circle-info me-1"></i> <strong>Note:</strong> Sender balance was <strong>NOT deducted</strong>. This transaction is queued for a Fraud Analyst review.
+                    </div>
+                </div>
+            {% else %}
+                <!-- Safe Transaction Success Card with Full XAI -->
+                <div class="glass-card p-4 border-success shadow-lg mb-4" style="background: rgba(16, 185, 129, 0.12);">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 52px; height: 52px;">
+                            <i class="fa-solid fa-circle-check fs-2"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold text-success m-0">TRANSACTION SUCCESSFUL</h5>
+                            <small class="text-light">Verified safe by ML Anomaly Engine</small>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-dark bg-opacity-90 rounded-3 mb-4 border border-success">
+                        <div class="row g-2 text-center mb-2">
+                            <div class="col-4 border-end border-secondary">
+                                <small class="text-muted d-block">Prediction</small>
+                                <span class="fw-extrabold text-success fs-6">LEGITIMATE</span>
+                            </div>
+                            <div class="col-4 border-end border-secondary">
+                                <small class="text-muted d-block">Fraud Probability</small>
+                                <span class="fw-extrabold text-success fs-5">{{ result.fraud_score }}%</span>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted d-block">Confidence Score</small>
+                                <span class="fw-bold text-light fs-6">{{ result.prediction.confidence }}</span>
+                            </div>
+                        </div>
+
+                        <div class="risk-meter mb-2">
+                            <div class="risk-fill low" style="width: {{ result.fraud_score }}%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- XAI Explanation & Reasons -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold text-white mb-2"><i class="fa-solid fa-brain text-cyan me-2"></i> Explainable AI (XAI) Verification Reasons:</h6>
+                        <div class="bg-dark p-3 rounded-3 border border-secondary mb-3">
+                            <ul class="list-unstyled mb-0">
+                                {% for r in result.shap.reasons %}
+                                    <li class="text-light mb-1 small">
+                                        <i class="fa-solid fa-circle-check text-success me-2"></i> {{ r }}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+
+                        {% if result.shap.top_features %}
+                            <div class="small">
+                                <span class="text-muted fw-bold d-block mb-2">Top SHAP Feature Attributions:</span>
+                                <div class="bg-dark p-3 rounded-3 border border-secondary">
+                                    {% for feat in result.shap.top_features %}
+                                        <div class="d-flex justify-content-between text-light mb-1">
+                                            <span>• {{ feat.feature }}</span>
+                                            <span class="text-success fw-bold">{{ feat.impact }}</span>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="p-3 bg-success bg-opacity-25 rounded-3 text-light small">
+                        <i class="fa-solid fa-check me-1"></i> Funds deducted and credited to receiver account atomically.
+                    </div>
+                </div>
+            {% endif %}
+        {% else %}
+            <!-- Initial Info Card -->
+            <div class="glass-card p-4 h-100 d-flex flex-column justify-content-center text-center">
+                <i class="fa-solid fa-shield-halved display-3 text-primary mb-3"></i>
+                <h5 class="fw-bold text-white">Real-Time Explainable AI (XAI) Verification</h5>
+                <p class="text-muted small">Every money transfer is evaluated by our Random Forest classifier trained on banking transactions. SHAP feature attributions provide localized transparency for both legitimate transfers and flagged fraud risks.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

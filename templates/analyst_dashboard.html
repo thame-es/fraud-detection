@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Analyst Workspace - FraudShield AI{% endblock %}
+{% block page_title %}Fraud Analyst Workbench{% endblock %}
+{% block page_subtitle %}Pending Investigations, Anomaly Triage & Risk Level Categories{% endblock %}
+
+{% block content %}
+<!-- Risk Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="glass-card stat-card">
+            <div class="stat-icon rose"><i class="fa-solid fa-fire"></i></div>
+            <div>
+                <div class="stat-value text-danger">{{ high_risk_count }}</div>
+                <div class="stat-label">High Risk Cases (>70%)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card stat-card">
+            <div class="stat-icon amber"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div>
+                <div class="stat-value text-warning">{{ med_risk_count }}</div>
+                <div class="stat-label">Medium Risk (31-70%)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card stat-card">
+            <div class="stat-icon emerald"><i class="fa-solid fa-shield-check"></i></div>
+            <div>
+                <div class="stat-value text-success">{{ low_risk_count }}</div>
+                <div class="stat-label">Low Risk (<30%)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card stat-card">
+            <div class="stat-icon blue"><i class="fa-solid fa-hourglass-half"></i></div>
+            <div>
+                <div class="stat-value text-info">{{ total_pending }}</div>
+                <div class="stat-label">Total Pending Queue</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pending Cases Queue Table -->
+<div class="glass-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold m-0"><i class="fa-solid fa-magnifying-glass-chart text-warning me-2"></i> Queue of Held Transactions Pending Investigation</h5>
+        <span class="badge bg-danger">{{ pending_cases.count }} Cases Needing Triage</span>
+    </div>
+
+    {% if pending_cases %}
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Case ID</th>
+                        <th>Sender User</th>
+                        <th>Receiver Account</th>
+                        <th>Amount</th>
+                        <th>Fraud Score</th>
+                        <th>ML Risk Level</th>
+                        <th>Date & Time</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in pending_cases %}
+                        <tr>
+                            <td><span class="font-monospace text-muted">#{{ c.id }}</span></td>
+                            <td class="fw-bold">{{ c.sender.username }}</td>
+                            <td><span class="font-monospace text-info">{{ c.receiver_account_number }}</span></td>
+                            <td class="fw-bold text-white">₹{{ c.amount|floatformat:2 }}</td>
+                            <td>
+                                <span class="fw-extrabold fs-6 {% if c.fraud_probability >= 0.71 %}text-danger{% elif c.fraud_probability >= 0.31 %}text-warning{% else %}text-success{% endif %}">
+                                    {{ c.fraud_probability|floatformat:2 }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% if c.fraud_probability >= 0.71 %}
+                                    <span class="badge-custom badge-danger"><i class="fa-solid fa-skull"></i> High Risk</span>
+                                {% elif c.fraud_probability >= 0.31 %}
+                                    <span class="badge-custom badge-warning"><i class="fa-solid fa-circle-exclamation"></i> Medium Risk</span>
+                                {% else %}
+                                    <span class="badge-custom badge-success"><i class="fa-solid fa-shield"></i> Low Risk</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-muted small">{{ c.timestamp|date:"M d, Y H:i" }}</td>
+                            <td class="text-end">
+                                <a href="{% url 'investigate_transaction' c.id %}" class="btn btn-sm btn-primary-custom px-3">
+                                    <i class="fa-solid fa-stethoscope me-1"></i> Investigate Case
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="fa-solid fa-circle-check fs-1 text-emerald mb-3"></i>
+            <h6 class="fw-bold text-white">No pending held fraud cases!</h6>
+            <p class="m-0 small">All held transactions have been investigated and triaged.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Manage Analysts - FraudShield AI{% endblock %}
+{% block page_title %}Fraud Analyst Management{% endblock %}
+{% block page_subtitle %}Create Fraud Analysts & Assign Roles{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Create Analyst Form -->
+    <div class="col-md-5">
+        <div class="glass-card p-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-user-plus text-primary me-2"></i> Add New Fraud Analyst</h5>
+            <form method="POST" action="{% url 'admin_analysts' %}" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="an_full_name" class="form-label-custom">Full Name <span class="required-asterisk">*</span></label>
+                    <input type="text" id="an_full_name" name="full_name" class="form-control-custom" placeholder="Analyst Full Name" required data-validate="required">
+                </div>
+                <div class="mb-3">
+                    <label for="an_email" class="form-label-custom">Email Address <span class="required-asterisk">*</span></label>
+                    <input type="email" id="an_email" name="email" class="form-control-custom" placeholder="analyst@bank.com" required data-validate="required email">
+                </div>
+                <div class="mb-3">
+                    <label for="an_phone" class="form-label-custom">Phone <span class="required-asterisk">*</span></label>
+                    <input type="tel" id="an_phone" name="phone" class="form-control-custom" placeholder="9876543210" required data-validate="required phone">
+                </div>
+                <div class="mb-3">
+                    <label for="an_username" class="form-label-custom">Username <span class="required-asterisk">*</span></label>
+                    <input type="text" id="an_username" name="username" class="form-control-custom" placeholder="analyst1" required data-validate="required username">
+                </div>
+                <div class="mb-4">
+                    <label for="an_password" class="form-label-custom">Password <span class="required-asterisk">*</span></label>
+                    <input type="password" id="an_password" name="password" class="form-control-custom" placeholder="••••••••" minlength="8" required data-validate="required password">
+                </div>
+
+                <button type="submit" class="btn-primary-custom w-100 py-2">
+                    <i class="fa-solid fa-user-shield me-2"></i> Create & Assign Analyst Group
+                </button>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Active Analysts List -->
+    <div class="col-md-7">
+        <div class="glass-card p-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-shield-virus text-purple me-2"></i> Active Fraud Investigation Team</h5>
+            {% if analysts %}
+                <div class="table-responsive">
+                    <table class="custom-table">
+                        <thead>
+                            <tr>
+                                <th>Analyst Name</th>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Group</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for a in analysts %}
+                                <tr>
+                                    <td class="fw-bold">{{ a.profile.full_name|default:a.username }}</td>
+                                    <td><span class="badge bg-secondary">@{{ a.username }}</span></td>
+                                    <td>{{ a.email }}</td>
+                                    <td><span class="role-pill analyst">fraud_analyst</span></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted">No fraud analysts created yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

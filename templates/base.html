@@ -1,0 +1,131 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Fraud Detection Platform{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <!-- SweetAlert2 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body>
+
+<!-- Django Flash Messages Data Store -->
+<script id="django-messages-json" type="application/json">
+[
+    {% if messages %}
+        {% for message in messages %}
+            {"tags": "{{ message.tags|escapejs }}", "text": "{{ message|escapejs }}"}{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    {% endif %}
+]
+</script>
+
+{% if request.user.is_authenticated and not hide_sidebar %}
+<div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
+            <span>FraudShield AI</span>
+        </div>
+
+        <nav class="flex-grow-1">
+            {% if request.user.is_superuser or 'admin' in request.user.groups.all.0.name %}
+                <a href="{% url 'admin_dashboard' %}" class="nav-link-custom {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-chart-pie"></i> Admin Dashboard
+                </a>
+                <a href="{% url 'admin_analysts' %}" class="nav-link-custom {% if request.resolver_match.url_name == 'admin_analysts' %}active{% endif %}">
+                    <i class="fa-solid fa-user-shield"></i> Fraud Analysts
+                </a>
+                <a href="{% url 'admin_transactions' %}" class="nav-link-custom {% if request.resolver_match.url_name == 'admin_transactions' %}active{% endif %}">
+                    <i class="fa-solid fa-list-check"></i> All Transactions
+                </a>
+            {% elif 'fraud_analyst' in request.user.groups.all.0.name %}
+                <a href="{% url 'analyst_dashboard' %}" class="nav-link-custom {% if request.resolver_match.url_name == 'analyst_dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-user-secret"></i> Cases Dashboard
+                </a>
+            {% else %}
+                <a href="{% url 'customer_dashboard' %}" class="nav-link-custom {% if request.resolver_match.url_name == 'customer_dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-wallet"></i> Overview & Balance
+                </a>
+                <a href="{% url 'deposit_money' %}" class="nav-link-custom {% if request.resolver_match.url_name == 'deposit_money' %}active{% endif %}">
+                    <i class="fa-solid fa-circle-plus"></i> Deposit Money
+                </a>
+                <a href="{% url 'transfer_money' %}" class="nav-link-custom {% if request.resolver_match.url_name == 'transfer_money' %}active{% endif %}">
+                    <i class="fa-solid fa-paper-plane"></i> Transfer Money
+                </a>
+                <a href="{% url 'transaction_history' %}" class="nav-link-custom {% if request.resolver_match.url_name == 'transaction_history' %}active{% endif %}">
+                    <i class="fa-solid fa-clock-rotate-left"></i> History
+                </a>
+            {% endif %}
+        </nav>
+
+        <div class="pt-3 border-top border-secondary">
+            <a href="{% url 'logout' %}" class="nav-link-custom text-danger">
+                <i class="fa-solid fa-right-from-bracket"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <!-- Top Navbar -->
+        <header class="top-navbar">
+            <div>
+                <h4 class="m-0 text-white">{% block page_title %}Dashboard{% endblock %}</h4>
+                <small class="text-muted">{% block page_subtitle %}Real-Time Explainable AI & Adaptive Privacy Platform{% endblock %}</small>
+            </div>
+            <div class="user-badge">
+                <i class="fa-solid fa-circle-user text-primary fs-5"></i>
+                <span class="fw-semibold text-white">{{ request.user.username }}</span>
+                {% if request.user.is_superuser %}
+                    <span class="role-pill admin">Super Admin</span>
+                {% elif 'admin' in request.user.groups.all.0.name %}
+                    <span class="role-pill admin">Admin</span>
+                {% elif 'fraud_analyst' in request.user.groups.all.0.name %}
+                    <span class="role-pill analyst">Fraud Analyst</span>
+                {% else %}
+                    <span class="role-pill user">Customer</span>
+                {% endif %}
+            </div>
+        </header>
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+{% else %}
+    <div class="auth-wrapper">
+        {% block auth_content %}{% endblock %}
+    </div>
+{% endif %}
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- SweetAlert2 JS -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<!-- Custom Platform Scripts -->
+<script src="{% static 'js/toast.js' %}"></script>
+<script src="{% static 'js/validation.js' %}"></script>
+<!-- BFCache & History Navigation Security Guard -->
+<script>
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted || (window.performance && window.performance.navigation && window.performance.navigation.type === 2)) {
+            window.location.reload(true);
+        }
+    });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
+
+
+

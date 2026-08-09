@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}All Transactions - Admin{% endblock %}
+{% block page_title %}System Transactions Directory{% endblock %}
+{% block page_subtitle %}Global Audit Trail & Real-Time Monitoring{% endblock %}
+
+{% block content %}
+<div class="glass-card p-4 mb-4">
+    <form method="GET" action="{% url 'admin_transactions' %}" class="row g-3">
+        <div class="col-md-9">
+            <input type="text" id="admin_search_q" name="q" value="{{ query }}" class="form-control-custom" placeholder="Search by Sender Username, Receiver Account, or Status..." aria-label="Search Transactions">
+        </div>
+
+        <div class="col-md-3">
+            <button type="submit" class="btn-primary-custom w-100 py-2">
+                <i class="fa-solid fa-magnifying-glass me-2"></i> Search Filter
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="glass-card p-4">
+    {% if page_obj %}
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Txn ID</th>
+                        <th>Sender</th>
+                        <th>Receiver Account</th>
+                        <th>Amount</th>
+                        <th>Type</th>
+                        <th>Fraud Score</th>
+                        <th>Status</th>
+                        <th>Timestamp</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in page_obj %}
+                        <tr>
+                            <td><span class="font-monospace text-muted">#{{ t.id }}</span></td>
+                            <td class="fw-bold">{{ t.sender.username }}</td>
+                            <td><span class="font-monospace text-info">{{ t.receiver_account_number }}</span></td>
+                            <td class="fw-bold text-light">₹{{ t.amount|floatformat:2 }}</td>
+                            <td><span class="badge bg-dark">{{ t.type }}</span></td>
+                            <td>
+                                <span class="fw-bold {% if t.is_fraud %}text-danger{% else %}text-success{% endif %}">
+                                    {{ t.fraud_probability|floatformat:2 }} ({{ t.is_fraud|yesno:"Fraud,Safe" }})
+                                </span>
+                            </td>
+
+                            <td>
+                                {% if t.status == 'SUCCESS' %}
+                                    <span class="badge-custom badge-success">Successful</span>
+                                {% elif t.status == 'HELD' %}
+                                    <span class="badge-custom badge-warning">Held</span>
+                                {% elif t.status == 'APPROVED' %}
+                                    <span class="badge-custom badge-info">Approved</span>
+                                {% elif t.status == 'REJECTED' %}
+                                    <span class="badge-custom badge-danger">Rejected</span>
+                                {% else %}
+                                    <span class="badge-custom badge-info">{{ t.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-muted small">{{ t.timestamp|date:"M d, Y H:i" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page=1">&laquo; First</a></li>
+                    <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link bg-dark text-info border-secondary">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                    <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page={{ page_obj.paginator.num_pages }}">Last &raquo;</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% else %}
+        <p class="text-muted text-center py-4">No transaction records found.</p>
+    {% endif %}
+</div>
+{% endblock %}

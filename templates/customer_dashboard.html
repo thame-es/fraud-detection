@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block title %}Customer Dashboard - FraudShield Banking{% endblock %}
+{% block page_title %}Digital Banking Portal{% endblock %}
+{% block page_subtitle %}Account Balance, Adaptive Privacy & Quick Actions{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <!-- Account Balance Card -->
+    <div class="col-md-6">
+        <div class="glass-card p-4 h-100" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.3) 0%, rgba(15, 23, 42, 0.95) 100%); border: 1px solid rgba(59, 130, 246, 0.5);">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="text-uppercase text-info fw-bold small tracking-wider"><i class="fa-solid fa-building-columns me-1"></i> Savings Account</span>
+                <span class="badge bg-success rounded-pill px-3 py-1"><i class="fa-solid fa-lock me-1"></i> Active</span>
+            </div>
+            <div class="mb-4">
+                <small class="text-muted d-block fw-semibold">Available Account Balance</small>
+                <h1 class="display-4 fw-extrabold text-white m-0">₹{{ account.balance|default:"0.00"|floatformat:2 }}</h1>
+            </div>
+            <div class="row g-2 pt-3 border-top border-secondary">
+                <div class="col-6">
+                    <span class="text-muted d-block small fw-semibold">Account Number</span>
+                    <span class="font-monospace fw-bold text-info fs-6">{{ account.account_number|default:"Generating..." }}</span>
+                </div>
+                <div class="col-6">
+                    <span class="text-muted d-block small fw-semibold">IFSC Code</span>
+                    <span class="font-monospace fw-bold text-info fs-6">{{ account.ifsc_code|default:"FRAD0001024" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Adaptive Privacy & Quick Actions Card -->
+    <div class="col-md-6">
+        <div class="glass-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold text-white m-0"><i class="fa-solid fa-user-shield text-cyan me-2"></i> Adaptive Privacy Active</h6>
+                <span class="badge bg-primary px-3 py-1">{{ masked_demo.mask_level }}</span>
+            </div>
+            <p class="text-muted small mb-3">Your sensitive details are automatically masked according to real-time risk scores to protect PII data.</p>
+
+            <div class="bg-dark bg-opacity-90 p-3 rounded-3 border border-secondary mb-3">
+                <div class="row g-2 small">
+                    <div class="col-5 text-muted">Masked Account:</div>
+                    <div class="col-7 font-monospace fw-bold text-warning">{{ masked_demo.account_number }}</div>
+
+                    <div class="col-5 text-muted">Masked Phone:</div>
+                    <div class="col-7 font-monospace fw-bold text-warning">{{ masked_demo.phone }}</div>
+
+                    <div class="col-5 text-muted">Masked Name:</div>
+                    <div class="col-7 font-monospace fw-bold text-warning">{{ masked_demo.name }}</div>
+                </div>
+            </div>
+
+            <!-- Quick Action Buttons -->
+            <div class="d-flex gap-2 justify-content-end">
+                <a href="{% url 'deposit_money' %}" class="btn btn-success fw-bold px-3 py-2 rounded-3">
+                    <i class="fa-solid fa-circle-plus me-1"></i> Deposit Money
+                </a>
+                <a href="{% url 'transfer_money' %}" class="btn-primary-custom d-inline-block px-4 py-2">
+                    <i class="fa-solid fa-paper-plane me-1"></i> Send Money
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transactions Table -->
+<div class="glass-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-white m-0"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i> Your Recent Activity</h5>
+        <a href="{% url 'transaction_history' %}" class="btn btn-sm btn-outline-light rounded-pill px-3">View All History</a>
+    </div>
+
+    {% if recent_txns %}
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Txn ID</th>
+                        <th>Type</th>
+                        <th>Receiver Account</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date & Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in recent_txns %}
+                        <tr>
+                            <td><span class="font-monospace text-muted">#{{ t.id }}</span></td>
+                            <td>
+                                {% if t.type == 'DEPOSIT' %}
+                                    <span class="badge bg-success">DEPOSIT</span>
+                                {% else %}
+                                    <span class="badge bg-dark">{{ t.type }}</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="font-monospace text-info">{{ t.receiver_account_number }}</span></td>
+                            <td>
+                                {% if t.type == 'DEPOSIT' %}
+                                    <span class="fw-bold text-success">+ ₹{{ t.amount|floatformat:2 }}</span>
+                                {% else %}
+                                    <span class="fw-bold text-white">₹{{ t.amount|floatformat:2 }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if t.status == 'SUCCESS' or t.status == 'Completed' %}
+                                    <span class="badge-custom badge-success">Completed</span>
+                                {% elif t.status == 'HELD' %}
+                                    <span class="badge-custom badge-warning">Held for Fraud Check</span>
+                                {% elif t.status == 'APPROVED' %}
+                                    <span class="badge-custom badge-info">Approved</span>
+                                {% elif t.status == 'REJECTED' %}
+                                    <span class="badge-custom badge-danger">Rejected</span>
+                                {% else %}
+                                    <span class="badge-custom badge-info">{{ t.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-muted small">{{ t.timestamp|date:"M d, Y H:i" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted text-center py-4">No recent transactions recorded.</p>
+    {% endif %}
+</div>
+{% endblock %}

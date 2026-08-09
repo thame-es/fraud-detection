@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Deposit Money - FraudShield AI Banking{% endblock %}
+{% block page_title %}Deposit Money into Your Account{% endblock %}
+{% block page_subtitle %}Instant Deposit with Real-Time Balance Update{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Deposit Form -->
+    <div class="col-md-6">
+        <div class="glass-card p-4">
+            <h5 class="fw-bold text-white mb-3"><i class="fa-solid fa-circle-plus text-success me-2"></i> Account Deposit Form</h5>
+            
+            <form method="POST" action="{% url 'deposit_money' %}" novalidate>
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="dep_account_number" class="form-label-custom">Account Number</label>
+                    <input type="text" id="dep_account_number" class="form-control-custom bg-dark text-info font-monospace fw-bold" value="{{ account.account_number }}" readonly>
+                </div>
+
+                <div class="mb-3">
+                    <label for="dep_ifsc_code" class="form-label-custom">IFSC Code</label>
+                    <input type="text" id="dep_ifsc_code" class="form-control-custom bg-dark text-info font-monospace fw-bold" value="{{ account.ifsc_code }}" readonly>
+                </div>
+
+                <div class="mb-3">
+                    <label for="deposit_type" class="form-label-custom">Deposit Type <span class="required-asterisk">*</span></label>
+                    <select id="deposit_type" name="deposit_type" class="form-control-custom" required data-validate="required">
+                        <option value="Cash">Cash Deposit</option>
+                        <option value="Cheque">Cheque Deposit</option>
+                        <option value="Online Transfer">Online Transfer Deposit</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label for="deposit_amount" class="form-label-custom">Deposit Amount (₹) <span class="required-asterisk">*</span></label>
+                    <input type="number" id="deposit_amount" step="0.01" min="1" max="10000000" name="amount" class="form-control-custom" placeholder="e.g. 5000.00" required data-validate="required amount">
+                </div>
+
+                <div class="bg-dark p-3 rounded-3 mb-4 border border-secondary">
+                    <div class="d-flex justify-content-between small text-muted">
+                        <span>Current Available Balance:</span>
+                        <span class="text-success fw-bold fs-6">₹{{ account.balance|floatformat:2 }}</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary-custom w-100 py-2.5">
+                    <i class="fa-solid fa-plus-circle me-2"></i> Deposit Money Now
+                </button>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Deposit Summary Result -->
+    <div class="col-md-6">
+        {% if deposit_result %}
+            <div class="glass-card p-4 border-success shadow-lg" style="background: rgba(16, 185, 129, 0.12);">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 54px; height: 54px;">
+                        <i class="fa-solid fa-circle-check fs-2"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold text-success m-0">DEPOSIT SUCCESSFUL</h5>
+                        <small class="text-light">Transaction Completed Successfully</small>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-dark bg-opacity-90 rounded-3 mb-4 border border-success">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary">
+                        <span class="text-muted">Previous Balance:</span>
+                        <span class="fw-bold text-light fs-5">₹{{ deposit_result.old_balance|floatformat:2 }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom border-secondary">
+                        <span class="text-muted">Deposit Amount:</span>
+                        <span class="fw-extrabold text-success fs-4">+ ₹{{ deposit_result.deposit_amount|floatformat:2 }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-white fs-6">New Available Balance:</span>
+                        <span class="fw-extrabold text-info fs-3">₹{{ deposit_result.new_balance|floatformat:2 }}</span>
+                    </div>
+                </div>
+
+                <div class="bg-dark p-3 rounded-3 text-light small border border-secondary">
+                    <div class="row g-2">
+                        <div class="col-6">Txn Reference: <strong class="font-monospace">#{{ deposit_result.transaction.id }}</strong></div>
+                        <div class="col-6">Deposit Type: <strong>{{ deposit_result.deposit_type }}</strong></div>
+                        <div class="col-12">Status: <span class="badge bg-success">Completed</span></div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="glass-card p-4 h-100 d-flex flex-column justify-content-center text-center">
+                <i class="fa-solid fa-wallet display-3 text-success mb-3"></i>
+                <h5 class="fw-bold text-white">Instant Account Deposit</h5>
+                <p class="text-muted small">Deposited funds are credited to your account balance immediately. Your updated balance will reflect in your account ledger and transaction history.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

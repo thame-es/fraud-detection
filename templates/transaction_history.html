@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}Transaction History - FraudShield AI{% endblock %}
+{% block page_title %}Complete Account Transaction History{% endblock %}
+{% block page_subtitle %}Full Ledger of Deposits, Outgoing Transfers & Incoming Received Funds{% endblock %}
+
+{% block content %}
+<div class="glass-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-white m-0"><i class="fa-solid fa-list-ul text-primary me-2"></i> Account Transaction Ledger</h5>
+        <span class="badge bg-secondary">Account: {{ account.account_number }}</span>
+    </div>
+
+    {% if page_obj %}
+        <div class="table-responsive">
+            <table class="custom-table">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Category / Type</th>
+                        <th>Party Details (From / To)</th>
+                        <th>Sender Account</th>
+                        <th>Receiver Account</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Fraud Prediction</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in page_obj %}
+                        <tr>
+                            <td class="text-muted small fw-semibold">{{ item.obj.timestamp|date:"Y-m-d H:i:s" }}</td>
+                            <td>
+                                {% if item.is_deposit %}
+                                    <span class="badge-custom badge-success"><i class="fa-solid fa-circle-plus"></i> Self Deposit</span>
+                                {% elif item.is_sent %}
+                                    <span class="badge-custom badge-danger"><i class="fa-solid fa-arrow-up-right-from-square"></i> Money Sent</span>
+                                {% else %}
+                                    <span class="badge-custom badge-info"><i class="fa-solid fa-arrow-down-left-and-up-right-to-center"></i> Money Received</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.is_deposit %}
+                                    <div class="fw-bold text-white">Self Account Deposit</div>
+                                    <small class="text-muted">{{ item.obj.remarks|default:"Cash / Transfer" }}</small>
+                                {% elif item.is_sent %}
+                                    <div class="fw-bold text-light">Sent To: <span class="text-warning">{{ item.receiver_name }}</span></div>
+                                {% else %}
+                                    <div class="fw-bold text-light">Received From: <span class="text-success">{{ item.sender_name }}</span></div>
+                                {% endif %}
+                            </td>
+                            <td><span class="font-monospace text-info">{{ item.sender_account }}</span></td>
+                            <td><span class="font-monospace text-cyan">{{ item.obj.receiver_account_number }}</span></td>
+                            <td>
+                                {% if item.is_deposit or item.is_received %}
+                                    <span class="fw-extrabold text-success fs-6">+ ₹{{ item.obj.amount|floatformat:2 }}</span>
+                                {% else %}
+                                    <span class="fw-extrabold text-white fs-6">- ₹{{ item.obj.amount|floatformat:2 }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.obj.status == 'SUCCESS' or item.obj.status == 'Completed' %}
+                                    <span class="badge-custom badge-success">Completed</span>
+                                {% elif item.obj.status == 'HELD' %}
+                                    <span class="badge-custom badge-warning">Held for Check</span>
+                                {% elif item.obj.status == 'APPROVED' %}
+                                    <span class="badge-custom badge-info">Approved</span>
+                                {% elif item.obj.status == 'REJECTED' %}
+                                    <span class="badge-custom badge-danger">Rejected</span>
+                                {% else %}
+                                    <span class="badge-custom badge-info">{{ item.obj.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.is_deposit %}
+                                    <span class="text-muted small">N/A (Deposit)</span>
+                                {% else %}
+                                    <span class="fw-bold {% if item.obj.is_fraud %}text-danger{% else %}text-success{% endif %}">
+                                        {{ item.fraud_score }}% ({{ item.obj.is_fraud|yesno:"Fraud,Safe" }})
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link bg-dark text-info border-secondary">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+                {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link bg-dark text-white border-secondary" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% else %}
+        <p class="text-muted text-center py-5 fs-6">No transaction records found in your history.</p>
+    {% endif %}
+</div>
+{% endblock %}

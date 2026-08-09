@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Register Customer - FraudShield AI Platform{% endblock %}
+
+{% block auth_content %}
+<div class="glass-card auth-card" style="max-width: 520px;">
+    <div class="text-center mb-4">
+        <div class="d-inline-flex align-items-center justify-content-center bg-emerald bg-opacity-25 text-emerald rounded-4 p-3 mb-2" style="width: 54px; height: 54px; color: #10b981;">
+            <i class="fa-solid fa-user-plus fs-3"></i>
+        </div>
+        <h4 class="fw-bold mb-1">Customer Registration</h4>
+        <p class="text-muted small">Open your digital banking account with AI Fraud Protection</p>
+    </div>
+
+    <form method="POST" action="{% url 'register' %}" novalidate>
+        {% csrf_token %}
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label for="reg_full_name" class="form-label-custom">Full Name <span class="required-asterisk">*</span></label>
+                <input type="text" id="reg_full_name" name="full_name" class="form-control-custom" placeholder="John Doe" required data-validate="required">
+            </div>
+            <div class="col-md-6">
+                <label for="reg_email" class="form-label-custom">Email Address <span class="required-asterisk">*</span></label>
+                <input type="email" id="reg_email" name="email" class="form-control-custom" placeholder="john@example.com" required data-validate="required email">
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label for="reg_phone" class="form-label-custom">Phone Number <span class="required-asterisk">*</span></label>
+                <input type="tel" id="reg_phone" name="phone" class="form-control-custom" placeholder="9876543210" required data-validate="required phone">
+            </div>
+            <div class="col-md-6">
+                <label for="reg_username" class="form-label-custom">Username <span class="required-asterisk">*</span></label>
+                <input type="text" id="reg_username" name="username" class="form-control-custom" placeholder="johndoe" required data-validate="required username">
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label for="reg_address" class="form-label-custom">Residential Address <span class="required-asterisk">*</span></label>
+            <textarea id="reg_address" name="address" class="form-control-custom" rows="2" placeholder="Street, City, Zipcode" required data-validate="required"></textarea>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label for="password" class="form-label-custom">Password <span class="required-asterisk">*</span></label>
+                <input type="password" id="password" name="password" class="form-control-custom" placeholder="••••••••" minlength="8" required data-validate="required password">
+            </div>
+            <div class="col-md-6">
+                <label for="confirm_password" class="form-label-custom">Confirm Password <span class="required-asterisk">*</span></label>
+                <input type="password" id="confirm_password" name="confirm_password" class="form-control-custom" placeholder="••••••••" required data-validate="required confirm-password" data-match="password">
+            </div>
+        </div>
+
+        <button type="submit" class="btn-primary-custom w-100 py-2.5 mb-3">
+            <i class="fa-solid fa-paper-plane me-2"></i> Submit Registration
+        </button>
+
+        <div class="text-center pt-2">
+            <span class="text-muted small">Already have an account? </span>
+            <a href="{% url 'login' %}" class="text-primary fw-semibold small ms-1">Login Here</a>
+        </div>
+    </form>
+
+</div>
+{% endblock %}
